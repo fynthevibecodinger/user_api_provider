@@ -17,6 +17,7 @@ class UserProvider extends ChangeNotifier {
   List<User> _filteredUsers = [];
   String _searchQuery = '';
   bool _isLoading = false;
+  bool _isDataLoaded = false;
   String? _errorMessage;
 
   // Getter
@@ -24,6 +25,7 @@ class UserProvider extends ChangeNotifier {
   List<User> get filteredUsers => _filteredUsers;
   String get searchQuery => _searchQuery;
   bool get isLoading => _isLoading;
+  bool get isDataLoaded => _isDataLoaded;
   String? get errorMessage => _errorMessage;
   bool get hasError => _errorMessage != null;
   bool get isEmpty => _users.isEmpty && !_isLoading && !hasError;
@@ -51,7 +53,14 @@ class UserProvider extends ChangeNotifier {
   }
 
   /// Memuat daftar user dari API.
-  Future<void> fetchUsers() async {
+  ///
+  /// Jika data sudah dimuat ([_isDataLoaded] == true) dan [forceRefresh] false,
+  /// data cache yang sudah ada dipertahankan tanpa fetch ulang.
+  Future<void> fetchUsers({bool forceRefresh = false}) async {
+    if (_isDataLoaded && !forceRefresh) {
+      return;
+    }
+
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -59,9 +68,11 @@ class UserProvider extends ChangeNotifier {
     try {
       _users = await _apiService.getUsers();
       _errorMessage = null;
+      _isDataLoaded = true;
     } catch (e) {
       _errorMessage = e.toString();
       _users = [];
+      _isDataLoaded = false;
     } finally {
       _updateFilteredUsers();
       _isLoading = false;
@@ -69,9 +80,9 @@ class UserProvider extends ChangeNotifier {
     }
   }
 
-  /// Refresh data user.
+  /// Refresh data user secara paksa dari API.
   Future<void> refresh() async {
-    await fetchUsers();
+    await fetchUsers(forceRefresh: true);
   }
 
   /// Menutup resource.

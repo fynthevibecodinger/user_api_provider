@@ -98,6 +98,7 @@ class _UserListScreenState extends State<UserListScreen> {
               },
             ),
           ),
+          const _CacheControlBar(),
           Expanded(
             child: _UserListBody(
               onUserTap: _openUserDetail,
@@ -113,6 +114,51 @@ class _UserListScreenState extends State<UserListScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => UserDetailScreen(user: user),
+      ),
+    );
+  }
+}
+
+class _CacheControlBar extends StatelessWidget {
+  const _CacheControlBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDataLoaded = context.select((UserProvider p) => p.isDataLoaded);
+    final isLoading = context.select((UserProvider p) => p.isLoading);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isDataLoaded ? Icons.cached : Icons.cloud_download_outlined,
+                size: 16,
+                color: isDataLoaded ? Colors.green : Colors.grey,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                isDataLoaded ? 'Cache aktif' : 'Belum dimuat',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: isDataLoaded ? Colors.green.shade700 : Colors.grey,
+                ),
+              ),
+            ],
+          ),
+          TextButton.icon(
+            onPressed: isLoading
+                ? null
+                : () {
+                    context.read<UserProvider>().fetchUsers(forceRefresh: true);
+                  },
+            icon: const Icon(Icons.sync, size: 18),
+            label: const Text('Force Refresh'),
+          ),
+        ],
       ),
     );
   }
