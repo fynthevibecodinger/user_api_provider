@@ -4,6 +4,7 @@ import '../models/user.dart';
 import '../providers/user_provider.dart';
 import '../widgets/user_card.dart';
 import 'post_list_screen.dart';
+import 'user_detail_screen.dart';
 
 /// Halaman untuk menampilkan daftar user dari API.
 ///
@@ -99,7 +100,7 @@ class _UserListScreenState extends State<UserListScreen> {
           ),
           Expanded(
             child: _UserListBody(
-              onUserTap: _showUserDetail,
+              onUserTap: _openUserDetail,
             ),
           ),
         ],
@@ -107,38 +108,11 @@ class _UserListScreenState extends State<UserListScreen> {
     );
   }
 
-  void _showUserDetail(User user) {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              user.name,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text('Username: ${user.username}'),
-            Text('Email: ${user.email}'),
-            Text('Telepon: ${user.phone}'),
-            Text('Website: ${user.website}'),
-            Text('Perusahaan: ${user.company.name}'),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Tutup'),
-              ),
-            ),
-          ],
-        ),
+  void _openUserDetail(User user) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => UserDetailScreen(user: user),
       ),
     );
   }
