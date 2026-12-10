@@ -17,6 +17,8 @@ class UserListScreen extends StatefulWidget {
 }
 
 class _UserListScreenState extends State<UserListScreen> {
+  final TextEditingController _searchController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -24,6 +26,12 @@ class _UserListScreenState extends State<UserListScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<UserProvider>().fetchUsers();
     });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -55,87 +63,113 @@ class _UserListScreenState extends State<UserListScreen> {
           ),
         ],
       ),
-      body: Consumer<UserProvider>(
-        builder: (context, provider, child) {
-          // Loading state
-          if (provider.isLoading) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Memuat data...'),
-                ],
-              ),
-            );
-          }
-
-          // Error state
-          if (provider.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      size: 64,
-                      color: Colors.red,
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, value, _) {
+                return TextField(
+                  controller: _searchController,
+                  onChanged: (text) {
+                    context.read<UserProvider>().setSearchQuery(text);
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Cari nama atau email...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: value.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _searchController.clear();
+                              context.read<UserProvider>().setSearchQuery('');
+                            },
+                            tooltip: 'Hapus pencarian',
+                          )
+                        : null,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Terjadi Kesalahan',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      provider.errorMessage!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.grey),
-                    ),
-                    const SizedBox(height: 24),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        context.read<UserProvider>().fetchUsers();
-                      },
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Coba Lagi'),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          // Empty state
-          if (provider.isEmpty) {
-            return const Center(
-              child: Text('Tidak ada data pengguna'),
-            );
-          }
-
-          // Success state
-          return RefreshIndicator(
-            onRefresh: () async {
-              await context.read<UserProvider>().refresh();
-            },
-            child: ListView.builder(
-              itemCount: provider.users.length,
-              itemBuilder: (context, index) {
-                final user = provider.users[index];
-                return UserCard(
-                  user: user,
-                  onTap: () => _showUserDetail(user),
+                    isDense: true,
+                  ),
                 );
               },
             ),
-          );
-        },
+          ),
+          Expanded(
+            child: Consumer<UserProvider>(
+              builder: (context, provider, child) {
+                // Loading state
+                if (provider.isLoading) {
+                  return const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        CircularProgressIndicator(),
+                        SizedBox(height: 16),
+                        Text('Memuat data...'),
+                      ],
+                    ),
+                  );
+                }
+
+                // Error state
+                if (provider.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.error_outline,
+                            size: 64,
+                            color: Colors.red,
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Terjadi Kesalahan',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            provider.errorMessage!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.grey),
+                          ),
+                          const SizedBox(height: 24),
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              context.read<UserProvider>().fetchUsers();
+                            },
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Coba Lagi'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                // Empty state
+                if (provider.isEmpty) {
+                  return const Center(
+                    child: Text('Tidak ada data pengguna'),
+                  );
+                }
+
+                // Success state menggunakan widget terpisah dengan context.select
+                return _UserFilteredListView(
+                  onUserTap: _showUserDetail,
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -172,6 +206,47 @@ class _UserListScreenState extends State<UserListScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _UserFilteredListView extends StatelessWidget {
+  final ValueChanged<User> onUserTap;
+
+  const _UserFilteredListView({
+    required this.onUserTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final filteredUsers = context.select((UserProvider p) => p.filteredUsers);
+    final searchQuery = context.select((UserProvider p) => p.searchQuery);
+
+    if (filteredUsers.isEmpty) {
+      return Center(
+        child: Text(
+          searchQuery.trim().isNotEmpty
+              ? 'Tidak ada pengguna yang cocok dengan "$searchQuery"'
+              : 'Tidak ada data pengguna',
+          textAlign: TextAlign.center,
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        await context.read<UserProvider>().refresh();
+      },
+      child: ListView.builder(
+        itemCount: filteredUsers.length,
+        itemBuilder: (context, index) {
+          final user = filteredUsers[index];
+          return UserCard(
+            user: user,
+            onTap: () => onUserTap(user),
+          );
+        },
       ),
     );
   }
