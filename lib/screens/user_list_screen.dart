@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/user.dart';
 import '../providers/user_provider.dart';
 import '../widgets/user_card.dart';
+import 'post_list_screen.dart';
 
 /// Halaman untuk menampilkan daftar user dari API.
 ///
@@ -33,6 +34,18 @@ class _UserListScreenState extends State<UserListScreen> {
         backgroundColor: Colors.deepPurple,
         foregroundColor: Colors.white,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.article),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const PostListScreen(),
+                ),
+              );
+            },
+            tooltip: 'Daftar Post',
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
